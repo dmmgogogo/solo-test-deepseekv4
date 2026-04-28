@@ -1,0 +1,11 @@
+{
+  "name": "@solo-test-deepseekv4/cli",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "solo-test-deepseekv4": "./src/index.js"
+  },
+  "dependencies": {
+    "@solo-test-deepseekv4/runtime": "workspace:*"
+  }
+}

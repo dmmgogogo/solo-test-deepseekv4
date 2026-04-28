@@ -1,0 +1,6 @@
+{
+  "name": "@solo-test-deepseekv4/runtime",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js"
+}

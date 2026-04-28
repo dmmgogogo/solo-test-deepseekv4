@@ -9,7 +9,7 @@ export function createRuntime(options = {}) {
     options.execute ??
     (async ({ input, context }) => ({
       output: input,
-      context
+      context,
     }));
 
   if (typeof execute !== 'function') {
@@ -21,6 +21,12 @@ export function createRuntime(options = {}) {
       validateInput(input);
 
       return execute({ input, context });
-    }
+    },
   };
+}
+
+export function runRuntime(input, options = {}) {
+  const runtime = createRuntime(options);
+
+  return runtime.run(input, options.context ?? {});
 }

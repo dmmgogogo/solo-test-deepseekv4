@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { describe, expect, it, vi } from 'vitest';
 import { parseCliArgs, runCli } from './index.js';
 
 const packageJsonPath = resolve(import.meta.dirname, '../package.json');
+const packageRoot = resolve(import.meta.dirname, '..');
+const cliEntryPath = resolve(packageRoot, './src/index.js');
+const execFileAsync = promisify(execFile);
 
 const createIo = () => ({
   stderr: {
@@ -32,6 +37,21 @@ describe('cli package baseline', () => {
       dependencies: {
         '@solo-test-deepseekv4/runtime': 'workspace:*',
       },
+    });
+  });
+
+  it('provides a local package command entry that runs the CLI bin target', async () => {
+    expect(readFileSync(cliEntryPath, 'utf8')).toContain('#!/usr/bin/env node');
+
+    const { stdout, stderr } = await execFileAsync(process.execPath, [
+      cliEntryPath,
+      'hello runtime',
+    ]);
+
+    expect(stderr).toBe('');
+    expect(JSON.parse(stdout)).toEqual({
+      context: {},
+      output: 'hello runtime',
     });
   });
 

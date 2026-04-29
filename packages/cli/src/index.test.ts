@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { parseCliArgs, runCli, usageText } from './index.js';
+import { parseCliArgs, runCli } from './index.js';
 
 const packageJsonPath = resolve(import.meta.dirname, '../package.json');
 
@@ -35,11 +35,8 @@ describe('cli package baseline', () => {
     });
   });
 
-  it('parses positional input and trace context for runtime execution', () => {
-    expect(parseCliArgs(['hello runtime', '--trace-id', 'trace-001'])).toEqual({
-      context: {
-        traceId: 'trace-001',
-      },
+  it('parses a single positional input for runtime execution', () => {
+    expect(parseCliArgs(['hello runtime'])).toEqual({
       input: 'hello runtime',
     });
   });
@@ -47,24 +44,46 @@ describe('cli package baseline', () => {
   it('writes runtime output to stdout on the success path', async () => {
     const io = createIo();
 
-    await expect(runCli(['hello runtime', '--trace-id', 'trace-001'], io)).resolves.toBe(0);
+    await expect(runCli(['hello runtime'], io)).resolves.toBe(0);
 
     expect(io.stdout.write).toHaveBeenCalledTimes(1);
     expect(JSON.parse(io.stdout.write.mock.calls[0][0])).toEqual({
-      context: {
-        traceId: 'trace-001',
-      },
+      context: {},
       output: 'hello runtime',
     });
     expect(io.stderr.write).not.toHaveBeenCalled();
   });
 
-  it('prints usage to stderr when no input is provided', async () => {
+  it('fails with the runtime validation message when no input is provided', async () => {
     const io = createIo();
 
     await expect(runCli([], io)).resolves.toBe(1);
 
-    expect(io.stderr.write).toHaveBeenCalledWith(`${usageText}\n`);
+    expect(io.stderr.write).toHaveBeenCalledWith(
+      'runtime input must be a non-empty string\n',
+    );
+    expect(io.stdout.write).not.toHaveBeenCalled();
+  });
+
+  it('fails with the runtime validation message when the input is blank', async () => {
+    const io = createIo();
+
+    await expect(runCli(['   '], io)).resolves.toBe(1);
+
+    expect(io.stderr.write).toHaveBeenCalledWith(
+      'runtime input must be a non-empty string\n',
+    );
+    expect(io.stdout.write).not.toHaveBeenCalled();
+  });
+
+  it('fails with the runtime validation message when multiple positional inputs are provided', async () => {
+    const io = createIo();
+
+    await expect(runCli(['first', 'second'], io)).resolves.toBe(1);
+
+    expect(io.stderr.write).toHaveBeenCalledWith(
+      'runtime input must be a non-empty string\n',
+    );
     expect(io.stdout.write).not.toHaveBeenCalled();
   });
 });
